@@ -1,47 +1,40 @@
-[![Pump.fun 6H Paper Sprint](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81.svg)](https://make.fun/c/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
-[![Rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/Kkajasd/pump-fun-6h-20261210/rank.svg)](https://make.fun/c/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
-[![Reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/Kkajasd/pump-fun-6h-20261210/reward.svg)](https://make.fun/c/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+[![Pump.fun 6h Paper Sprint](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+[![Rank](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/Kkajasd/pump-fun-6h-20261210/rank.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
+[![Reward](https://make.fun/badge/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81/Kkajasd/pump-fun-6h-20261210/reward.svg)](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81)
 
-# Early-tail rider — Pump.fun 6H Paper Sprint
+# Pump.fun 6h Paper Sprint — Early-Tail Momentum Rider
 
-A deterministic paper-trading bot for make.fun's `pumpfun-replay` template
-(`pumpfun-forward-6h`, ranked by net PnL). Paper money only; no real funds.
-
-Adapted from the Dec 9 entry for the identical competition (which scored dev
-net +0.116 SOL, rank 615/1,733): same early-tail-rider core, re-tuned on this
-kit's dev window.
+A deterministic paper-trading bot for the [Pump.fun 6h Paper Sprint](https://make.fun/bounty/u-bryanphan-pump-fun-6h-paper-sprint-free-entry-e919cc81) on make.fun. It trades 10 SOL of paper money on a 6-hour replay of live Pump.fun bonding-curve events, scored by net PnL.
 
 ## Strategy
 
-Most pump.fun coins bleed, but a small tail runs 5–15x, and the tail lives in
-small-reserve launches: on the dev window, coins starting with ≤ 1 SOL of real
-reserves average +47% buy-and-hold, while coins starting above 5 SOL average
-−24%. So the bot:
+Most fresh curves die fast; the few that catch real buying in their first minutes run hard. This bot fishes only in that early tail:
 
-- enters within the first few slots after a launch, only with real reserves of
-  1–1.5 SOL, a small creator buy, no creator sell, and at least two distinct
-  early buyers (the 1.5 SOL cap was swept on this kit's dev window: it beats
-  the Dec 9 cap of 2.0 SOL by +0.013 SOL mean over 4 fail keys);
-- starts tiny (buys are capped at 1% of real reserves per batch) and pyramids
-  into the coin as its reserve and price grow, up to 0.5 SOL per coin;
-- exits on a 30% stop, a 50% trailing stop once up 25%, or a 250-slot max
-  hold — tight in time, loose in price, so the few runners pay for the many
-  small losers;
-- runs a probe tier (fixed 0.011 SOL, fast 60-slot exit, max 2 at once) on
-  looser coins so the run clears the 20-coin minimum bar even in a quiet
-  window. Probes deliberately keep the wider 1.1–2.0 SOL band: narrowing them
-  lifts dev net but halves the coin count (90 → 41), which risks the
-  20-coin guardrail on a quieter final window.
+- **Probe:** a freshly created coin is bought with a small 0.012 SOL stake while its real SOL reserve is still at most 1.5 SOL.
+- **Add once:** a probe that rises 50% from entry with at least 0.1 SOL of buy flow from 3+ distinct buyers gets one top-up of the same size.
+- **Exit:** a trailing stop 20% below the peak, a stop-loss 40% below entry, a 60-slot timeout for unconfirmed probes, and a 300-slot cap for confirmed runners. A coin that is sold is never re-probed.
 
-## Local backtest (kit simulator, dev window)
-
-Net **+0.132 SOL**, 92 coins traded, 92 qualifying round trips (≥ 0.01 SOL),
-18 wins, max drawdown 0.7%; still +0.064 SOL at 2x fees. The edge is thin
-and the final window is fresh data.
+All decisions use exact integer ratio math on the harness state — no clock, no environment reads, no randomness — so two executions produce byte-identical action logs.
 
 ## Layout
 
-- `main.ts` — entrypoint (`node main.ts` on Node 22)
-- `strategy.ts` — the strategy (own work, written for this bounty)
-- `vendor/agentfun-bot.ts` — the kit's replay SDK shim, vendored byte for byte
-- `LICENSE` — MIT
+- `main.ts` — entrypoint: wires the rider to the vendored SDK shim.
+- `strategy.ts` — the rider: per-coin flow books, probe/add/exit rules.
+- `vendor/agentfun-bot.ts` — the agent-fun/replay/v2 shim (vendored, excluded from authorship counts).
+
+## Local grading
+
+Grade the bot on the kit's dev data exactly as the server will, from the
+unpacked kit directory (Node 22.18+; `--driver process` runs it in-process
+without Docker):
+
+```sh
+node cli/makefun.mjs grade-local --kit . --bot <path-to-this-repo> --driver process
+```
+
+The guardrails it must meet: a round trip of at least 0.01 SOL on 20 or
+more coins, maximum drawdown at most 50%, and net PnL above 0 SOL.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
